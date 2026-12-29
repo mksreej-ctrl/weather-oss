@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, Test, Build & Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck (lint)
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run API integration tests
+        run: npm run test:integration
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify production server boots cleanly
+        run: |
+          NODE_ENV=production PORT=3456 node server.ts &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:3456/api/health > /dev/null; then
+              echo "Production health check passed."
+              exit 0
+            fi
+            sleep 0.5
+          done
+          echo "Production server failed health check."
+          exit 1
+
+      - name: Check npm dependency vulnerabilities
+        run: npm audit --audit-level=high
+        continue-on-error: true

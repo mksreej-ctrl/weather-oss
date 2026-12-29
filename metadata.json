@@ -1,0 +1,6 @@
+{
+  "name": "Isobar Weather",
+  "description": "Real-time meteorological command center powered by the Windy API with interactive global weather maps, wind particle visualization, hourly forecasts, and 7-day outlooks.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
